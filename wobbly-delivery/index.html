@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Wobbly Delivery</title>
-<meta name="claude:search" content="A browser driving game where you deliver a wobbly stack of boxes in a small orange truck over hills, bumps and ramps. Hold gas and brake to keep the cargo on board and reach the house at the end of each level. Cartoon style, 15 levels with stars, works on phones in portrait and on desktop with the arrow keys.">
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#9fdcff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;outline:none}
@@ -16,7 +16,7 @@ canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;outline:
 (function(){
 'use strict';
 const TEST = window.__WD_TEST || null;
-const BUILD = 'artifact'; // the build script sets 'poki'
+const BUILD = 'poki'; // the build script sets 'poki'
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, U = 1;
