@@ -23,6 +23,14 @@
       Tocá tu planetita para juntar polvo de estrellas y llenarlo de árboles, bichitos y lunas.
     </td>
   </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="sneaky-critters/"><img src="sneaky-critters/public/cover-A-square-800x800.png" alt="Sneaky Critters" width="260"></a>
+      <h3><a href="sneaky-critters/">Sneaky Critters</a></h3>
+      <b>Idle / sigilo</b><br>
+      Robá huevos de islas vigiladas sin que te vean los guardias y llenalos de criaturas que dan monedas.
+    </td>
+  </tr>
 </table>
 
 ## Estructura de cada juego
