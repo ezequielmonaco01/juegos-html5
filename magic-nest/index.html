@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Nido mágico</title>
+<title>Magic Nest</title>
 <meta name="claude:search" content="A casual browser merge game with physics. Little animated creatures fall into a glass nest; two equal ones that touch fuse into the next stage, from an egg up to a cosmic dragon. Colorful cartoon creatures that blink, squash and watch the next drop, on a violet night background with a moon and clouds, with a chain of evolutions to discover. Similar to drop-and-merge puzzle games.">
 <style>
 :root{color-scheme:dark}
@@ -12,8 +12,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#24164a;touch-action
 body{font-family:"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff}
 canvas{display:block}
 #cv{position:fixed;inset:0;width:100%;height:100%}
-.btn{position:fixed;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(#ffe57a,#ffbe2e);box-shadow:0 4px 0 #c27c0c,0 8px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer;z-index:2;transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s}
-.btn svg{width:24px;height:24px}
+.btn{position:fixed;width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(#ffe57a,#ffbe2e);box-shadow:0 4px 0 #c27c0c,0 8px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer;z-index:2;transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s}
+.btn svg{width:23px;height:23px}
+#bLang{font-family:inherit;font-weight:bold;font-size:16px;color:#2a1760}
 .btn:hover{transform:scale(1.1) rotate(-6deg)}
 .btn:active{transform:translateY(3px) scale(.94);box-shadow:0 1px 0 #c27c0c,0 3px 6px rgba(0,0,0,.3)}
 .btn:focus-visible,.card button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -43,6 +44,7 @@ canvas{display:block}
 </head>
 <body>
 <canvas id="cv"></canvas>
+<button class="btn" id="bLang"></button>
 <button class="btn" id="bMute"></button>
 <button class="btn" id="bRestart"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1760" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
 <div class="ov" id="over"><div class="card"><h2 id="oT"></h2><canvas id="oC" width="240" height="240"></canvas><div class="who" id="oN"></div><div class="big" id="oS">0</div><div class="sm" id="oB"></div><div id="oR"></div><button id="bAgain"></button></div></div>
@@ -50,25 +52,26 @@ canvas{display:block}
 <script>
 {
 // ---------- idioma ----------
-const ES = (navigator.language || 'es').toLowerCase().startsWith('es');
-const T = ES ? {
-  pts:'Puntos', best:'Récord', next:'Sigue', hint1:'Toca para soltar', hint2:'Junta dos iguales y mira en qué se convierten',
+const TX = {es:{
+  pts:'Puntos', best:'Récord', next:'Sigue', title:'Nido mágico', hint1:'Toca o haz clic para soltar', hint2:'¡Junta dos iguales para que evolucionen!',
   newc:'¡Nueva criatura!', over:'¡Se llenó el nido!', again:'Jugar otra vez', rec:'¡Nuevo récord!', combo:'Combo',
   conf:'¿Empezar de nuevo?', confSub:'Vas a perder esta partida', yes:'Sí', no:'Seguir', reached:'Llegaste hasta', careful:'¡Cuidado!',
-  names:['Ovi','Pío','Blub','Pelusa','Cuernín','Alita','Chispa','Púa','Draquito','Draco','Astral'], restart:'Reiniciar', sound:'Sonido'
-} : {
-  pts:'Score', best:'Best', next:'Next', hint1:'Tap to drop', hint2:'Match two to see what they become',
+  names:['Ovi','Pío','Blub','Pelusa','Cuernín','Alita','Chispa','Púa','Draquito','Draco','Astral'], restart:'Reiniciar', sound:'Sonido', lang:'Idioma: español'
+}, en:{
+  pts:'Score', best:'Best', next:'Next', title:'Magic Nest', hint1:'Tap or click to drop', hint2:'Match two of the same to evolve them!',
   newc:'New creature!', over:'The nest is full!', again:'Play again', rec:'New best!', combo:'Combo',
   conf:'Start over?', confSub:'This game will be lost', yes:'Yes', no:'Keep playing', reached:'You reached', careful:'Careful!',
-  names:['Ovi','Peep','Blub','Fuzzle','Hornlet','Wingo','Sparky','Spike','Drakeling','Drako','Astral'], restart:'Restart', sound:'Sound'
-};
-document.documentElement.lang = ES ? 'es' : 'en';
+  names:['Ovi','Peep','Blub','Fuzzle','Hornlet','Wingo','Sparky','Spike','Drakeling','Drako','Astral'], restart:'Restart', sound:'Sound', lang:'Language: English'
+}};
+let lang = 'en', T = TX.en;
 
 // ---------- guardado seguro ----------
 const store = {
   get(k, d){ try{ const v = localStorage.getItem('nidomagico.'+k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('nidomagico.'+k, JSON.stringify(v)); }catch(e){} }
 };
+
+lang = store.get('lang','en') === 'es' ? 'es' : 'en'; T = TX[lang];
 
 // ---------- criaturas ----------
 const R = [17,23,30,38,47,57,68,80,93,107,122];
@@ -262,7 +265,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 let dpr = 1, sc = 1, ox = 0, oy = 0, vw = 0, vh = 0;
 let bodies, parts, rings, texts, held, next, aimX, heldX, heldT, nextT, coolT, score, disp, bump, best = store.get('best',0), seen = store.get('seen',0);
-let dangerT, over, combo, comboT, shake, banner, maxL, hint, moved = false, time = 0, paused = false, modal = false, overShown, ovDisp, lastThud = 0;
+let learn = true, dangerT, over, combo, comboT, shake, banner, maxL, hint, moved = false, time = 0, paused = false, modal = false, overShown, ovDisp, lastThud = 0;
 let muted = store.get('mute', false);
 const rnd = Math.random;
 const bg = Array.from({length:70}, () => ({x:rnd(), y:rnd(), r:rnd()*1.8+.5, p:rnd()*6}));
@@ -314,21 +317,27 @@ const sfx = {
 
 // ---------- botones ----------
 const bMute = $('bMute'), bRestart = $('bRestart');
-bRestart.setAttribute('aria-label', T.restart); bRestart.title = T.restart;
 function muteIcon(){
   bMute.innerHTML = '<svg viewBox="0 0 24 24" fill="#2a1760" stroke="#2a1760" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>' +
     (muted ? '<path d="M17 9l5 6M22 9l-5 6" fill="none"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none"/>') + '</svg>';
   bMute.setAttribute('aria-label', T.sound); bMute.setAttribute('aria-pressed', String(!muted)); bMute.title = T.sound;
 }
-muteIcon();
+function applyLang(){
+  T = TX[lang]; document.documentElement.lang = lang; document.title = T.title;
+  bRestart.setAttribute('aria-label', T.restart); bRestart.title = T.restart;
+  const bl = $('bLang'); bl.textContent = lang.toUpperCase(); bl.setAttribute('aria-label', T.lang); bl.title = T.lang;
+  $('cT').textContent = T.conf; $('cS').textContent = T.confSub; $('bYes').textContent = T.yes; $('bNo').textContent = T.no;
+  $('bAgain').textContent = T.again;
+  muteIcon();
+}
+$('bLang').addEventListener('click', e => { e.stopPropagation(); lang = lang === 'en' ? 'es' : 'en'; store.set('lang', lang); applyLang(); audio(); sfx.ui(); });
+applyLang();
 function openConf(){ modal = true; $('conf').classList.add('on'); $('bNo').focus({preventScroll:true}); }
 function closeConf(){ modal = false; $('conf').classList.remove('on'); }
 bMute.addEventListener('click', e => { e.stopPropagation(); muted = !muted; store.set('mute', muted); muteIcon(); audio(); sfx.ui(); });
 bRestart.addEventListener('click', e => { e.stopPropagation(); audio(); sfx.ui(); if(over) return; if(score > 0) openConf(); else reset(); });
-$('cT').textContent = T.conf; $('cS').textContent = T.confSub; $('bYes').textContent = T.yes; $('bNo').textContent = T.no;
 $('bYes').addEventListener('click', e => { e.stopPropagation(); sfx.ui(); reset(); });
 $('bNo').addEventListener('click', e => { e.stopPropagation(); sfx.ui(); closeConf(); });
-$('bAgain').textContent = T.again;
 $('bAgain').addEventListener('click', e => { e.stopPropagation(); audio(); sfx.ui(); reset(); });
 
 // ---------- layout ----------
@@ -338,8 +347,7 @@ function resize(){
   cv.width = Math.round(vw*dpr); cv.height = Math.round(vh*dpr);
   sc = Math.min(vw/VW, vh/VH); ox = (vw - VW*sc)/2; oy = (vh - VH*sc)/2;
   const bx = ox + (BX + W)*sc, by = oy + 50*sc;
-  bRestart.style.left = Math.max(4, bx - 48) + 'px'; bRestart.style.top = Math.max(4, by - 24) + 'px';
-  bMute.style.left = Math.max(4, bx - 108) + 'px'; bMute.style.top = Math.max(4, by - 24) + 'px';
+  [bRestart, bMute, $('bLang')].forEach((b, i) => { b.style.left = Math.max(4, bx - 46 - i*54) + 'px'; b.style.top = Math.max(4, by - 23) + 'px'; });
 }
 window.addEventListener('resize', resize);
 
@@ -436,6 +444,7 @@ function doMerge(a, b){
     if(combo >= 3) texts.push({x, y: y - R[L+1]*.6 - 32, s:T.combo+' x'+combo, t:0, big:true, col:'#ff6fae'});
     sfx.merge(L+1, combo);
     if(L+1 > maxL) maxL = L+1;
+    learn = false;
     if(L+1 > seen){ seen = L+1; store.set('seen', seen); banner = {L:L+1, t:0}; setTimeout(()=>sfx.discover(), 120); }
     if(L+1 >= 5) shake = Math.min(10, 2 + L);
     for(const o of bodies){ // los vecinos se alegran
@@ -570,7 +579,7 @@ function draw(){
   c.fillStyle = bump > .05 ? '#fff6c8' : '#fff'; c.fillText(Math.round(disp), 0, 0); c.restore();
   c.fillStyle = '#ffd23f'; c.font = `bold 15px ${FONT}`; c.fillText('★ ' + T.best + ': ' + best, BX+4, 93);
   // siguiente
-  const nx = 226, ny = 52;
+  const nx = 196, ny = 52;
   c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.arc(nx, ny, 34, 0, 7); c.fill();
   c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.35)'; c.setLineDash([6,5]); c.lineDashOffset = -time*12; c.stroke(); c.setLineDash([]);
   c.fillStyle = 'rgba(255,255,255,.75)'; c.font = `bold 13px ${FONT}`; c.textAlign = 'center'; c.fillText(T.next, nx, ny + 51);
@@ -655,6 +664,11 @@ function draw(){
     c.globalAlpha = .8 + .2*Math.sin(time*3);
     c.fillStyle = '#fff'; c.font = `bold 26px ${FONT}`; c.fillText(T.hint1, W/2, H*.45);
     c.font = `16px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillText(T.hint2, W/2, H*.45 + 30);
+    c.globalAlpha = 1;
+  } else if(learn && !over){
+    c.globalAlpha = .7 + .3*Math.sin(time*4);
+    c.font = `bold 19px ${FONT}`; c.lineWidth = 5; c.strokeStyle = '#24164a'; c.strokeText(T.hint2, W/2, LINE + 44);
+    c.fillStyle = '#fff6c8'; c.fillText(T.hint2, W/2, LINE + 44);
     c.globalAlpha = 1;
   }
 
