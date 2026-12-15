@@ -44,6 +44,7 @@ function mixC(a, b, t){
 const STR = {
 en:{steal:'Steal', unlock:'Unlock', newPad:'New pad', sell:'Sell', dash:'Dash', shop:'Shop', index:'Critter Index', menu:'Menu', resume:'Resume', lang:'Language', sound:'Sound', on:'On', off:'Off',
  reb:'Rebirth', rebQ:'Start over with x{m} income forever?', rebD:'You keep your Critter Index. Coins, pads, zones and upgrades reset.', rebGo:'Rebirth!', rebNeed:'Rebirth needs', rebReady:'Rebirth is ready! Open the menu', rebLock:'Unlock Starfall to rebirth',
+ gdone:'Goal done:',
  reset:'Reset progress', resetQ:'Erase all your progress?', resetD:'Critters, coins and upgrades will be lost.', yes:'Yes, erase', no:'Cancel',
  spd:'Speedy Boots', stl:'Sneaky Hood', inc:'Cozy Lamp', luck:'Lucky Clover', bag:'Big Backpack',
  spdD:'Run faster', stlD:'Guards see less', incD:'Eggs hatch faster', luckD:'Rarer critters', bagD:'Carry more eggs',
@@ -54,6 +55,7 @@ en:{steal:'Steal', unlock:'Unlock', newPad:'New pad', sell:'Sell', dash:'Dash', 
  bonus:'Index bonus', gold:'Golden', rainbow:'Rainbow', newC:'NEW!', paused:'Paused', goal:'Goal', home:'Home', hidden:'Hidden', perS:'per second', hold:'hold', tapClose:'Close'},
 es:{steal:'Robar', unlock:'Abrir', newPad:'Nuevo nido', sell:'Vender', dash:'Correr', shop:'Tienda', index:'Colección', menu:'Menú', resume:'Seguir', lang:'Idioma', sound:'Sonido', on:'Sí', off:'No',
  reb:'Renacer', rebQ:'¿Empezar de nuevo con x{m} de ingresos para siempre?', rebD:'Conservás tu colección. Se reinician monedas, nidos, zonas y mejoras.', rebGo:'¡Renacer!', rebNeed:'Renacer cuesta', rebReady:'¡Ya podés renacer! Abrí el menú', rebLock:'Desbloqueá Starfall para renacer',
+ gdone:'Meta cumplida:',
  reset:'Borrar progreso', resetQ:'¿Borrar todo tu progreso?', resetD:'Se pierden criaturas, monedas y mejoras.', yes:'Sí, borrar', no:'Cancelar',
  spd:'Botas Veloces', stl:'Capucha Sigilosa', inc:'Lámpara Tibia', luck:'Trébol de la Suerte', bag:'Mochila Grande',
  spdD:'Corrés más rápido', stlD:'Los guardias ven menos', incD:'Los huevos nacen antes', luckD:'Criaturas más raras', bagD:'Llevás más huevos',
@@ -174,7 +176,7 @@ ISL.forEach((I, k) => {
 // ---------------- save ----------------
 const KEY = 'sneaky-critters-v1';
 const DEF = () => ({v:1, coins:0, earn:0, up:{spd:0, stl:0, inc:0, luck:0, bag:0}, pads:4, pad:Array.from({length:12}, () => ({s:0})), zones:1, idx:{}, goal:0,
-  st:{steal:0, deliver:0, hatch:0, coll:0, best:-1, raids:0}, lang:'en', mute:false, last:0, tut:0, play:0, reb:0});
+  st:{steal:0, deliver:0, hatch:0, coll:0, best:-1, raids:0}, lang:'en', mute:false, last:0, tut:0, play:0, reb:0, gd:{}});
 let S = DEF();
 function loadSave(){
   let d = null; try{ d = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){ d = null; }
@@ -397,17 +399,29 @@ function goalVal(g){
 }
 function goalText(g){
   let s = tr('g_' + g.k);
-  if(g.k === 'zone') s = s.replace('{z}', ZNAME[S.lang][g.n - 1]);
+  if(g.k === 'zone') s = s.replace('{z}', ZNAME[S.lang][g.n]);
   if(g.k === 'earn') s = s.replace('{n}', fmt(g.n));
   return s;
 }
 function checkGoal(){
-  const g = goalDef(S.goal);
-  if(goalVal(g) >= g.n){
-    addCoins(g.r); S.goal++; V.goalPop = 1; SFX.win();
+  if(!S.gd || typeof S.gd !== 'object') S.gd = {};
+  let paid = false;
+  for(let i = S.goal; i < S.goal + 6; i++){
+    if(S.gd[i]) continue;
+    const g = goalDef(i);
+    if(goalVal(g) >= g.n){
+      S.gd[i] = 1; addCoins(g.r); paid = true;
+      if(i !== S.goal) toast(tr('gdone') + ' ' + goalText(g) + '  +' + fmt(g.r), '#c8ffb0');
+    }
+  }
+  if(paid){
+    while(S.gd[S.goal]){ delete S.gd[S.goal]; S.goal++; }
+    V.goalPop = 1; SFX.win();
     const s = hudGoalPos(); for(let i = 0; i < 10; i++) V.fly.push({x:s.x + (rnd() - 0.5) * 60 * U, y:s.y, sx:s.x, sy:s.y, t:-i * 0.04, d:0.6, a:(rnd() - 0.5) * 120 * U});
     burstScreen = 1; save();
   }
+  // a bandit goal should not wait long
+  if(goalDef(S.goal).k === 'raid' && !V.raid && V.raidT > 20) V.raidT = 20;
 }
 let burstScreen = 0;
 
@@ -487,6 +501,7 @@ function updPlayer(dt){
   let inB = null; for(const b of BUSH){ if(hyp(P.x - b.x, P.y - b.y) < b.r * 0.9){ inB = b; break; } }
   if(inB && inB !== P.inBush){ inB.sh = 1; puff(P.x, P.y, 3, THEME[inB.t].bush); }
   P.inBush = inB; P.hidden = !!inB;
+  for(const o of OBS){ if(o.k !== 'tree') continue; if(o.wig > 0) o.wig = Math.max(0, o.wig - dt * 1.6); if(spd > 40 && (o.wig || 0) < 0.25 && hyp(P.x - o.x, P.y - o.y) < o.r * 1.35 + R){ o.wig = 1; if(V.parts.length < 180) burst(o.x + (rnd() - 0.5) * o.r, o.y - o.r * 1.6, 4, 'confetti', [THEME[o.t].bush, THEME[o.t].tuft, THEME[o.t].ed], 60, 40); } }
   for(let i = 0; i < P.carry.length; i++){ const e = P.carry[i]; const tx = -P.vx * 0.028 * (i + 1); e.ox += (tx - e.ox) * Math.min(1, dt * (11 - i * 2)); e.pop *= Math.pow(0.01, dt); }
   if(P.carry.length && inRR(HOME, P.x, P.y, 0)) deliver();
   if(P.dashT > 0 && rnd() < 0.5) V.parts.push({x:P.x - P.face * 10, y:P.y - 8 + (rnd() - 0.5) * 18, z:4, vx:-P.vx * 0.2, vy:0, vz:0, life:0, max:0.25, type:'line', col:'#ffffff', sz:14, rot:0, vr:0, nog:1});
@@ -1151,11 +1166,10 @@ function drawWorld(){
   L.push([P.y + 1, 5, P]);
   if(V.raid) L.push([V.raid.y, 6, V.raid]);
   if(vis(STAND.x, STAND.y, 120)) L.push([STAND.y + 20, 7, null]);
-  if(vis(BURROW.x, BURROW.y, 150)) L.push([BURROW.y + 30, 8, null]);
   for(let k = S.zones; k < 5; k++){ const b = BRG[k]; if(vis(b.gx, b.gy, 150)) L.push([b.gy + 40, 9, k]); }
   L.sort((a, b) => a[0] - b[0]);
   for(const [, t, o] of L){
-    if(t === 0){ if(o.k === 'tree') shadow(o.x + o.r * 0.15, o.y - o.r * 0.15, o.r * 0.95, o.r * 0.32, 0.22); else shadow(o.x + o.r * 0.1, o.y + o.r * 0.3, o.r * 1.0, o.r * 0.35, 0.2); const sw = o.k === 'tree' ? Math.sin(V.t * 1.2 + o.x * 0.01) * 0.02 : 0; ctx.save(); ctx.translate(o.x, o.y - o.r * 0.25); ctx.rotate(sw); stamp('ob2_' + o.k + '_' + o.t + '_' + Math.round(o.r), Math.round(o.r) * 5.4, (g, s) => treeArt(g, o.k, s / 5.4, THEME[o.t]), 0, (o.k === 'tree' ? -o.r * 0.55 : o.r * 0.05), 1); ctx.restore(); }
+    if(t === 0){ if(o.k === 'tree') shadow(o.x + o.r * 0.15, o.y - o.r * 0.15, o.r * 0.95, o.r * 0.32, 0.22); else shadow(o.x + o.r * 0.1, o.y + o.r * 0.3, o.r * 1.0, o.r * 0.35, 0.2); let sw = 0, sq = 1; if(o.k === 'tree'){ const ph = o.x * 0.013 + o.y * 0.007, gust = Math.max(0, Math.sin(V.t * 0.35 + o.x * 0.002)) * 0.05; sw = Math.sin(V.t * 1.4 + ph) * 0.045 + Math.sin(V.t * 2.9 + ph * 2) * 0.015 + gust * Math.sin(V.t * 3.3 + ph); const wg = o.wig || 0; if(wg > 0){ sw += Math.sin(V.t * 22) * 0.09 * wg; } sq = 1 + Math.sin(V.t * 1.4 + ph + 1.2) * 0.025; } ctx.save(); ctx.translate(o.x, o.y - o.r * 0.25); ctx.rotate(sw); ctx.scale(2 - sq, sq); stamp('ob2_' + o.k + '_' + o.t + '_' + Math.round(o.r), Math.round(o.r) * 5.4, (g, s) => treeArt(g, o.k, s / 5.4, THEME[o.t]), 0, (o.k === 'tree' ? -o.r * 0.55 : o.r * 0.05), 1); ctx.restore(); }
     else if(t === 1){ shadow(o.x, o.y + 12, o.r * 1.0, o.r * 0.35, 0.18); const s = 1 + Math.sin(V.t * 30) * 0.05 * (o.sh || 0) + (P.inBush === o ? 0.04 * Math.sin(V.t * 6) : 0); stamp('bush' + o.t, o.r * 2.8, (g, sz) => bushArt(g, THEME[o.t].bush, sz / 2.8), o.x, o.y - o.r * 0.25, s); }
     else if(t === 2) drawNest(o, o.z >= S.zones);
     else if(t === 3){ if(!(o.z >= S.zones && Math.abs(o.x - P.x) > 2000)) drawGuard(o); }
@@ -1450,7 +1464,7 @@ function click(id){
   if(id === 'lang'){ S.lang = S.lang === 'en' ? 'es' : 'en'; SFX.click(); save(); return; }
   if(id === 'reset'){ openPanel('confirm'); return; }
   if(id === 'reb'){ if(S.zones < 5){ SFX.deny(); toast(tr('rebLock'), '#ffffff'); return; } if(!rebOk()){ SFX.deny(); toast(tr('rebNeed') + ' ' + fmt(rebCost()), '#ffffff'); return; } openPanel('reb'); return; }
-  if(id === 'rebYes'){ if(!rebOk()) { closePanel(); return; } const o = S, n = DEF(); n.reb = (o.reb || 0) + 1; n.idx = o.idx; n.lang = o.lang; n.mute = o.mute; n.tut = o.tut; n.st = o.st; n.goal = o.goal; n.earn = o.earn; n.play = o.play; S = n; resetRuntime(); closePanel(); V.rebNote = false; V.banner = {x:P.x, y:P.y, text:tr('reb'), sub:'x' + rebMul().toFixed(1), col:'#ffb020', t:0, big:true}; SFX.unlock(); shake(10); burst(P.x, P.y - 20, 40, 'confetti', ['#ff6b8b', '#ffd23f', '#5cc8ff', '#7be08a', '#b98bff'], 240, 300); save(); return; }
+  if(id === 'rebYes'){ if(!rebOk()) { closePanel(); return; } const o = S, n = DEF(); n.reb = (o.reb || 0) + 1; n.idx = o.idx; n.lang = o.lang; n.mute = o.mute; n.tut = o.tut; n.st = o.st; n.goal = o.goal; n.gd = o.gd || {}; n.earn = o.earn; n.play = o.play; S = n; resetRuntime(); closePanel(); V.rebNote = false; V.banner = {x:P.x, y:P.y, text:tr('reb'), sub:'x' + rebMul().toFixed(1), col:'#ffb020', t:0, big:true}; SFX.unlock(); shake(10); burst(P.x, P.y - 20, 40, 'confetti', ['#ff6b8b', '#ffd23f', '#5cc8ff', '#7be08a', '#b98bff'], 240, 300); save(); return; }
   if(id === 'no'){ openPanel('menu'); return; }
   if(id === 'yes'){ try{ localStorage.removeItem(KEY); }catch(e){} S = DEF(); S.lang = V.lastLang || S.lang; resetRuntime(); closePanel(); save(); return; }
   if(id === 'collect'){ const c = Math.min(30, 8 + Math.floor(Math.log10(V.welcome + 1) * 4)); for(let i = 0; i < c; i++) V.fly.push({x:W / 2 + (rnd() - 0.5) * 120 * U, y:H / 2 + (rnd() - 0.5) * 40 * U, sx:0, sy:0, t:-i * 0.03, d:0.6 + rnd() * 0.3, a:(rnd() - 0.5) * 200 * U}); SFX.win(); closePanel(); return; }
