@@ -53,3 +53,7 @@ Todas las carpetas siguen la misma forma:
 - `listing.md`: ficha para el portal (título, descripción, tags, categoría, controles y respuestas del formulario).
 - `public/`: portadas y videos de presentación.
 - `README.md`: la portada y un resumen del juego, para verlo al entrar a la carpeta.
+
+## Versiones para GameDistribution
+
+Magic Nest, Pocket Planet, Sneaky Critters, Bloom Sweep y Puffy Bakery Tycoon tienen además una carpeta `gamedistribution/` con la misma forma (`index.html`, `listing.md`, `public/`, `README.md`). Esa versión trae el SDK de GameDistribution y espera su Game ID arriba de todo en `index.html`. Wobbly Delivery no la tiene porque está en exclusiva con Poki.
