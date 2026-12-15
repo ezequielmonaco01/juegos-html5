@@ -36,6 +36,12 @@
       <b>Idle / cortar el pasto</b><br>
       Cortá patios abandonados para llenarlos de flores y despertar a los bichitos que dormían debajo.
     </td>
+    <td align="center" width="33%">
+      <a href="puffy-bakery/"><img src="puffy-bakery/public/cover-A-square-800x800.png" alt="Puffy Bakery Tycoon" width="260"></a>
+      <h3><a href="puffy-bakery/">Puffy Bakery Tycoon</a></h3>
+      <b>Tycoon 3D / panadería</b><br>
+      Armá tu panadería en 3D caminando sobre los carteles, juntá mascotas y agrandá las líneas de producción.
+    </td>
   </tr>
 </table>
 
