@@ -30,6 +30,12 @@
       <b>Idle / sigilo</b><br>
       Robá huevos de islas vigiladas sin que te vean los guardias y llenalos de criaturas que dan monedas.
     </td>
+    <td align="center" width="33%">
+      <a href="bloom-sweep/"><img src="bloom-sweep/public/cover-B-square-800x800.png" alt="Bloom Sweep" width="260"></a>
+      <h3><a href="bloom-sweep/">Bloom Sweep</a></h3>
+      <b>Idle / cortar el pasto</b><br>
+      Cortá patios abandonados para llenarlos de flores y despertar a los bichitos que dormían debajo.
+    </td>
   </tr>
 </table>
 
