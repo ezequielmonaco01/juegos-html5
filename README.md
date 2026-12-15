@@ -8,6 +8,6 @@ Colección de juegos para navegador. Cada juego tiene su carpeta con la misma es
 
 | Juego | Tipo | Plataforma | Estado |
 |---|---|---|---|
-| [Magic Nest](magic-nest/) | Fusionar criaturas | CrazyGames | En revisión |
-| [Wobbly Delivery](wobbly-delivery/) | Camioneta con cajas, física | Poki | Enviado a Poki |
-| [Pocket Planet](pocket-planet/) | Idle / clicker | CrazyGames | Paquete listo |
+| [Magic Nest](magic-nest/) | Fusionar criaturas |
+| [Wobbly Delivery](wobbly-delivery/) | Camioneta con cajas, física |
+| [Pocket Planet](pocket-planet/) | Idle / clicker |
