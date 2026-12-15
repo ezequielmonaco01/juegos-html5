@@ -343,13 +343,23 @@ $('bAgain').addEventListener('click', e => { e.stopPropagation(); audio(); sfx.u
 // ---------- layout ----------
 function resize(){
   dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  vw = window.innerWidth; vh = window.innerHeight;
+  const de = document.documentElement;
+  vw = window.innerWidth || de.clientWidth || 0; vh = window.innerHeight || de.clientHeight || 0;
   cv.width = Math.round(vw*dpr); cv.height = Math.round(vh*dpr);
   sc = Math.min(vw/VW, vh/VH); ox = (vw - VW*sc)/2; oy = (vh - VH*sc)/2;
   const bx = ox + (BX + W)*sc, by = oy + 50*sc;
   [bRestart, bMute, $('bLang')].forEach((b, i) => { b.style.left = Math.max(4, bx - 46 - i*54) + 'px'; b.style.top = Math.max(4, by - 23) + 'px'; });
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 50));
+if(window.ResizeObserver){ try{ new ResizeObserver(() => resize()).observe(document.documentElement); }catch(e){} }
+window.addEventListener('wheel', e => e.preventDefault(), {passive:false});
+function checkSize(){
+  const de = document.documentElement;
+  const w = window.innerWidth || de.clientWidth || 0, h = window.innerHeight || de.clientHeight || 0;
+  if(w !== vw || h !== vh) resize();
+  return vw > 0 && vh > 0 && sc > 0;
+}
 
 // ---------- controles ----------
 function toWorldX(cx){ return (cx - ox)/sc - BX; }
@@ -470,6 +480,10 @@ function burst(x, y, col, n, r){
 let last = performance.now();
 function frame(now){
   requestAnimationFrame(frame);
+  try{ step(now); }catch(err){ if(!frame.err){ frame.err = 1; console.error(err); } }
+}
+function step(now){
+  if(!checkSize()){ last = now; return; }
   let dt = (now - last)/1000; last = now;
   if(paused) return;
   dt = Math.min(dt, .05); time += dt;
@@ -711,6 +725,7 @@ function draw(){
 }
 
 resize(); reset(); requestAnimationFrame(frame);
+window.addEventListener('load', resize); setTimeout(resize, 300); setTimeout(resize, 1200);
 }
 </script>
 </body>
