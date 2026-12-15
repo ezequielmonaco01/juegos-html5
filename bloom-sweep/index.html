@@ -24,6 +24,8 @@ const FONT = "'Nunito','Baloo 2','Arial Rounded MT Bold','Trebuchet MS',system-u
 function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hsh(a, b){ let h = (a * 374761393 + b * 668265263) ^ 0x5bf03635; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 function fmt(n){
+  if(!(n > 0)) return '0';
+  if(n < 10) return '' + (Math.floor(n * 10) / 10);
   n = Math.floor(n); if(n < 1000) return '' + n;
   const u = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx']; let i = -1;
   while(n >= 1000 && i < u.length - 1){ n /= 1000; i++; }
@@ -108,6 +110,13 @@ const powC = () => Math.pow(1.4, S.up.pow);
 const valM = () => 1 + 0.2 * S.up.val;
 const helpN = () => Math.min(3, S.up.help);
 const helpSpd = () => 3.1 * (1 + 0.16 * Math.max(0, S.up.help - 3));
+function effText(k, lv){
+  if(k === 'rad') return Math.round((1.45 + 0.22 * lv) / 1.45 * 100) + '%';
+  if(k === 'spd') return Math.round((1 + 0.07 * lv) * 100) + '%';
+  if(k === 'pow') return 'x' + fmt(Math.pow(1.4, lv));
+  if(k === 'val') return 'x' + fmt(1 + 0.2 * lv);
+  return lv <= 3 ? lv + '/3' : '3/3 +' + Math.round(16 * (lv - 3)) + '%';
+}
 const friendInc = sp => 0.8 * Math.pow(1.33, sp);
 function income(){ let s = 0; for(let i = 0; i < CRIT.length; i++) if(S.fr[i]) s += friendInc(i); return s; }
 const friendCount = () => S.fr.reduce((a, b) => a + (b ? 1 : 0), 0);
@@ -678,8 +687,9 @@ function buildWeeds(){
 function redrawAround(i){
   if(!wctx) return;
   const c = wctx, x = i % N, y = (i / N) | 0;
+  c.save(); c.beginPath(); c.rect(x - 0.3, y - 0.85, 1.6, 1.85); c.clip();
   c.clearRect(x - 0.3, y - 0.85, 1.6, 1.85);
-  for(let yy = y - 1; yy <= y; yy++) for(let xx = x - 1; xx <= x + 1; xx++){
+  for(let yy = y - 1; yy <= y + 1; yy++) for(let xx = x - 1; xx <= x + 1; xx++){
     if(xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const j = yy * N + xx;
     if(weedy(j)) cellBase(c, j);
   }
@@ -687,6 +697,7 @@ function redrawAround(i){
     if(xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const j = yy * N + xx;
     if(weedy(j)) cellTop(c, j);
   }
+  c.restore();
 }
 
 // ---------------- runtime state ----------------
@@ -777,7 +788,7 @@ function wake(cr){
   cr.st = 'wake'; cr.t = 0; cr.z = 0; cr.vz = 7; cr.bub = 1.2;
   const sx = Y.x + cr.x * Y.c, sy = Y.y + cr.y * Y.c;
   const isNew = !S.fr[cr.sp];
-  S.fr[cr.sp] = true;
+  S.fr[cr.sp] = true; if(isNew) V.newFr = true;
   const v = lvMult(G.L) * valM() * 40;
   award(v); coinFly(sx, sy, 5);
   floatTxt(sx, sy - 24 * U, '+' + fmt(v), '#ffe14d', 1.2);
@@ -829,7 +840,7 @@ function update(dt){
   if(V.banner > 0) V.banner -= dt;
   if(V.panel === 'done'){ V.doneAnim += dt; }
   // particles always animate
-  for(let k = POOL.length - 1; k >= 0; k--){ const p = POOL[k]; p.t += dt; if(p.t >= p.life){ POOL.splice(k, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= 18 * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vx *= 0.96; p.vy *= 0.96; p.rot += p.vr * dt; }
+  for(let k = POOL.length - 1; k >= 0; k--){ const p = POOL[k]; p.t += dt; if(p.t >= p.life){ POOL.splice(k, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= 18 * dt; p.z = Math.max(0, p.z + p.vz * dt); const dr = Math.pow(0.96, dt * 60); p.vx *= dr; p.vy *= dr; p.rot += p.vr * dt; }
   for(let k = BLOOMS.length - 1; k >= 0; k--){ const b = BLOOMS[k]; b.t += dt; if(b.t > 0.5){ BLOOMS.splice(k, 1); bake(b); } }
   for(let k = FLOATS.length - 1; k >= 0; k--){ const f = FLOATS[k]; f.t += dt; if(f.t > 1.1) FLOATS.splice(k, 1); }
   for(let k = COINF.length - 1; k >= 0; k--){ const f = COINF[k]; f.t += dt; if(f.t > f.dur){ COINF.splice(k, 1); sfx('coin'); } }
@@ -1050,6 +1061,13 @@ function hud(c){
   flower(c, bx2 + bh * 0.5, by + bh * 0.5, bh * 0.36, 0, '#ffffff');
   const label = T('yard', {n:G.L + 1}) + ' · ' + Math.floor(p * 100) + '%';
   fitTxt(c, label, bx2 + bw / 2 + bh * 0.2, by + bh * 0.54, 15 * U, bw - bh * 1.6, '#fff', 'center', OL);
+  // turbo timer
+  if(G.turbo > 0 && !G.finish){
+    const tw3 = 132 * U, th3 = 28 * U, tx3 = W / 2 - tw3 / 2, ty3 = Y.y + Y.s - th3 - 6 * U, k = clamp(G.turbo / 12, 0, 1);
+    c.beginPath(); rr(c, tx3, ty3, tw3, th3, th3 / 2); c.fillStyle = 'rgba(59,36,64,0.82)'; c.fill();
+    c.beginPath(); rr(c, tx3 + 3 * U, ty3 + 3 * U, Math.max(th3 - 6 * U, (tw3 - 6 * U) * k), th3 - 6 * U, (th3 - 6 * U) / 2); c.fillStyle = ['#ff6b6b', '#ffb13b', '#58c96a', '#4fa8ff', '#b07cff'][(V.t * 6 | 0) % 5]; c.fill();
+    txt(c, 'TURBO ' + Math.ceil(G.turbo) + 's', W / 2, ty3 + th3 * 0.54, 14 * U, '#fff', 'center', OL, 3.5 * U);
+  }
   // toasts
   let ty = Y.y + 18 * U;
   for(const t of V.toasts){
@@ -1077,7 +1095,7 @@ function hud(c){
     c.restore();
   };
   big('shop', b1, '#5fcf6a', T('shop'), (c2, x, y, r) => { c2.save(); c2.translate(x, y); c2.lineWidth = 2.4 * U; c2.strokeStyle = OL; c2.beginPath(); rr(c2, -r * 0.8, -r * 0.3, r * 1.6, r * 1.1, r * 0.25); c2.fillStyle = '#ffd36b'; c2.fill(); c2.stroke(); c2.beginPath(); c2.arc(0, -r * 0.3, r * 0.5, PI, 0); c2.stroke(); coinIcon(c2, 0, r * 0.25, r * 0.38); c2.restore(); }, afford);
-  big('friends', b2, '#ff8fb1', T('friends'), (c2, x, y, r) => { heart(c2, x, y + r * 0.35, r * 1.05); c2.fillStyle = '#ff4d7d'; c2.fill(); c2.lineWidth = 2.4 * U; c2.strokeStyle = OL; c2.stroke(); c2.beginPath(); c2.ellipse(x - r * 0.4, y - r * 0.15, r * 0.2, r * 0.12, -0.6, 0, TAU); c2.fillStyle = 'rgba(255,255,255,0.6)'; c2.fill(); }, false);
+  big('friends', b2, '#ff8fb1', T('friends'), (c2, x, y, r) => { heart(c2, x, y + r * 0.35, r * 1.05); c2.fillStyle = '#ff4d7d'; c2.fill(); c2.lineWidth = 2.4 * U; c2.strokeStyle = OL; c2.stroke(); c2.beginPath(); c2.ellipse(x - r * 0.4, y - r * 0.15, r * 0.2, r * 0.12, -0.6, 0, TAU); c2.fillStyle = 'rgba(255,255,255,0.6)'; c2.fill(); }, !!V.newFr);
 }
 function speaker(c, x, y, r, off){
   c.save(); c.translate(x, y); c.lineWidth = 2.4 * U; c.strokeStyle = OL; c.lineJoin = 'round';
@@ -1096,6 +1114,7 @@ function upIcon(c, k, x, y, r){
   c.restore();
 }
 function panels(c){
+  BTN = [];
   c.fillStyle = 'rgba(40,24,48,0.5)'; c.fillRect(0, 0, W, H);
   const P = V.panel;
   if(P === 'shop') shopPanel(c);
@@ -1106,8 +1125,9 @@ function panels(c){
   else if(P === 'welcome') welcomePanel(c);
 }
 function panelFrame(c, w, h, title, col){
-  const ps = Math.min(1, (H - 20 * U) / h, (W - 16 * U) / w);
-  const pw = w * ps, ph = h * ps, x = (W - pw) / 2, y = (H - ph) / 2 + 10 * U * ps;
+  const ps = Math.min(1, (H - 46 * U) / h, (W - 16 * U) / w);
+  const pw = w * ps, ph = h * ps, x = (W - pw) / 2, y = Math.max(28 * U * ps, (H - ph) / 2 + 10 * U * ps);
+  V.pf = {x, y, w:pw, h:ph};
   panelBox(c, x, y, pw, ph);
   ribbon(c, W / 2, y - 22 * U * ps, Math.min(pw * 0.7, 240 * U * ps), 46 * U * ps, col, title);
   return {x, y, w:pw, h:ph, s:ps};
@@ -1133,10 +1153,13 @@ function shopPanel(c){
     const tx = x + ic + 18 * U * s, bw = 104 * U * s;
     fitTxt(c, T('u_' + u.k), tx, y + rh * 0.3, 16 * U * s, w - ic - bw - 30 * U * s, OL, 'left');
     fitTxt(c, T('d_' + u.k), tx, y + rh * 0.56, 12 * U * s, w - ic - bw - 30 * U * s, '#7a6a80', 'left');
-    // level pips
-    const pips = Math.min(u.max, 10), pf = u.max > 10 ? Math.floor(lv / u.max * 10) : lv;
-    for(let q = 0; q < pips; q++){ c.beginPath(); circ(c, tx + 5 * U * s + q * 10 * U * s, y + rh * 0.8, 3.4 * U * s); c.fillStyle = q < pf ? '#5fcf6a' : '#e6dde9'; c.fill(); }
-    if(u.max > 10) txt(c, T('lv', {n:lv}), tx + pips * 10 * U * s + 8 * U * s, y + rh * 0.8, 11 * U * s, '#7a6a80', 'left');
+    // level pips + effect
+    const tw2 = w - ic - bw - 30 * U * s;
+    let ex = tx;
+    if(u.max <= 10){ for(let q = 0; q < u.max; q++){ c.beginPath(); circ(c, tx + 4 * U * s + q * 8.5 * U * s, y + rh * 0.8, 3 * U * s); c.fillStyle = q < lv ? '#5fcf6a' : '#e6dde9'; c.fill(); } ex = tx + u.max * 8.5 * U * s + 4 * U * s; }
+    else { font(c, 11 * U * s); const ls = T('lv', {n:lv}); txt(c, ls, tx, y + rh * 0.8, 11 * U * s, '#7a6a80', 'left'); ex = tx + c.measureText(ls).width + 6 * U * s; }
+    const ef = effText(u.k, lv), en = mx ? '' : ' → ' + effText(u.k, lv + 1);
+    fitTxt(c, ef + en, ex, y + rh * 0.8, 11 * U * s, Math.max(10, tx + tw2 - ex), '#3f9a4e', 'left');
     const bx = x + w - bw - 8 * U * s, bh = rh - 22 * U * s, by = y + 9 * U * s;
     const sp = addBtn('buy_' + u.k, bx, by, bw, bh);
     c.save(); c.translate(bx + bw / 2, by + bh / 2); c.scale(sp.s, sp.s);
@@ -1151,14 +1174,19 @@ function friendsPanel(c){
   const f = panelFrame(c, 380 * U, 500 * U, T('friends'), '#ff8fb1'); const s = f.s;
   closeBtn(c, f);
   txt(c, T('friendsOf', {a:friendCount(), b:CRIT.length}) + '  ·  +' + fmt(income()) + T('perSec'), W / 2, f.y + 42 * U * s, 15 * U * s, OL, 'center');
-  const cols = 4, tw = (f.w - 28 * U * s - (cols - 1) * 8 * U * s) / cols, th = tw * 1.08;
+  const cols = 4, rows = Math.ceil(CRIT.length / cols), gp = 8 * U * s, top = f.y + 62 * U * s, bot = f.y + f.h - 16 * U * s;
+  let tw = (f.w - 28 * U * s - (cols - 1) * gp) / cols, th = Math.min(tw * 1.08, (bot - top - (rows - 1) * gp) / rows);
+  tw = Math.min(tw, th * 1.12);
+  const gx = W / 2 - (cols * tw + (cols - 1) * gp) / 2;
   for(let i = 0; i < CRIT.length; i++){
     const cx = i % cols, cy = (i / cols) | 0;
-    const x = f.x + 14 * U * s + cx * (tw + 8 * U * s), y = f.y + 62 * U * s + cy * (th + 8 * U * s);
+    const x = gx + cx * (tw + gp), y = top + cy * (th + gp);
     const has = S.fr[i];
     c.beginPath(); rr(c, x, y, tw, th, 14 * U * s); c.fillStyle = has ? ['#e8f8df', '#ffeedd', '#ddf5fb', '#eef4ff', '#ffe6f2'][Math.floor(i / 4)] : '#e9e2ec'; c.fill(); c.lineWidth = 2 * U; c.strokeStyle = OL; c.stroke();
-    drawCritter(c, x + tw / 2, y + th * 0.47, tw * 0.25, i, {sil:!has, blink:has && ((V.t + i * 0.7) % 4) < 0.12});
-    fitTxt(c, has ? CRIT[i].n : T('locked'), x + tw / 2, y + th * 0.87, 12 * U * s, tw - 8 * U * s, has ? OL : '#8a7d92', 'center');
+    const cr = Math.min(tw * 0.24, th * 0.22);
+    drawCritter(c, x + tw / 2, y + th * 0.4, cr, i, {sil:!has, blink:has && ((V.t + i * 0.7) % 4) < 0.12});
+    fitTxt(c, has ? CRIT[i].n : T('locked'), x + tw / 2, y + th * 0.73, 12 * U * s, tw - 8 * U * s, has ? OL : '#8a7d92', 'center');
+    fitTxt(c, has ? '+' + fmt(friendInc(i)) + T('perSec') : (WORLDS[Math.floor(i / 4)].name[S.lang] || WORLDS[Math.floor(i / 4)].name.en), x + tw / 2, y + th * 0.89, 10 * U * s, tw - 8 * U * s, has ? '#3f9a4e' : '#a497ad', 'center');
   }
 }
 function menuPanel(c){
@@ -1253,12 +1281,12 @@ function act(id){
   if(id === 'menu'){ V.panel = 'menu'; return; }
   if(id === 'mute'){ S.mute = !S.mute; applyMute(); save(); return; }
   if(id === 'shop' || id === 'shop2'){ V.prevPanel = V.panel; V.panel = 'shop'; if(!(S.tut & 2) && S.tut & 1){ S.tut |= 2; save(); } return; }
-  if(id === 'friends'){ V.panel = 'friends'; return; }
+  if(id === 'friends'){ V.panel = 'friends'; V.newFr = false; return; }
   if(id === 'close' || id === 'resume'){ V.panel = V.prevPanel === 'done' ? 'done' : null; V.prevPanel = null; return; }
   if(id === 'lang'){ S.lang = S.lang === 'en' ? 'es' : 'en'; save(); return; }
   if(id === 'reset'){ V.panel = 'confirm'; return; }
   if(id === 'no'){ V.panel = 'menu'; return; }
-  if(id === 'yes'){ resetSave(); V.panel = null; V.prevPanel = null; V.coinsD = 0; buildLevel(0); V.tut = 0; return; }
+  if(id === 'yes'){ resetSave(); V.panel = null; V.prevPanel = null; V.coinsD = 0; buildLevel(0); V.tut = 0; V.hintShop = 0; V.newFr = false; V.banner = 0; return; }
   if(id === 'next'){ goNext(); return; }
   if(id === 'collect'){ V.panel = null; coinFly(W / 2, H / 2, 8); return; }
   if(id.startsWith('buy_')){
@@ -1278,7 +1306,7 @@ function pDown(x, y, pid){
   audioInit();
   const b = hit(x, y);
   if(b){ V.press = {id:b.id, pid, b}; sprs(b.id).g = 0.88; return; }
-  if(V.panel) return;
+  if(V.panel){ const f = V.pf; if((V.panel === 'shop' || V.panel === 'friends' || V.panel === 'menu') && f && (x < f.x || x > f.x + f.w || y < f.y - 30 * U || y > f.y + f.h)) act('close'); return; }
   V.drag = {pid, lx:x, ly:y}; V.tgt = {x:M.x, y:M.y};
 }
 function pMove(x, y, pid){
@@ -1360,8 +1388,12 @@ function humUpdate(){
   try{ humG.gain.setTargetAtTime(v, AC.currentTime, 0.08); humO.frequency.setTargetAtTime(58 + V.hum * 18, AC.currentTime, 0.1); }catch(e){}
 }
 document.addEventListener('visibilitychange', () => {
-  if(document.hidden){ V.paused = true; save(); if(AC) try{ AC.suspend(); }catch(e){} }
-  else { V.paused = false; last = clock(); if(AC) try{ AC.resume(); }catch(e){} }
+  if(document.hidden){ V.paused = true; V.hidAt = wall(); save(); if(AC) try{ AC.suspend(); }catch(e){} }
+  else {
+    V.paused = false; last = clock(); if(AC) try{ AC.resume(); }catch(e){}
+    const away = V.hidAt ? clamp((wall() - V.hidAt) / 1000, 0, 7200) : 0; V.hidAt = 0;
+    if(away > 60 && income() > 0 && (!V.panel || V.panel === 'welcome')){ const v = income() * away * 0.5; S.coins += v; S.total += v; V.welcome = (V.panel === 'welcome' ? V.welcome : 0) + v; V.panel = 'welcome'; save(); }
+  }
 });
 
 // ---------------- loop ----------------
