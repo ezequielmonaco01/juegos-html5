@@ -1,13 +1,35 @@
-# Juegos HTML5
+<h1 align="center">🎮 Juegos HTML5</h1>
 
-Colección de juegos para navegador. Cada juego tiene su carpeta con la misma estructura:
+<p align="center">Colección de juegos para navegador, hechos en un solo archivo HTML y listos para jugar en compu, celular y tablet.</p>
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="magic-nest/"><img src="magic-nest/public/cover-square-800x800.png" alt="Magic Nest" width="260"></a>
+      <h3><a href="magic-nest/">Magic Nest</a></h3>
+      <b>Fusionar criaturas</b><br>
+      Soltá criaturas en el nido y juntá dos iguales para que evolucionen hasta el dragón Astral.
+    </td>
+    <td align="center" width="33%">
+      <a href="wobbly-delivery/"><img src="wobbly-delivery/public/cover-option-2-night-1080.png" alt="Wobbly Delivery" width="260"></a>
+      <h3><a href="wobbly-delivery/">Wobbly Delivery</a></h3>
+      <b>Camioneta con cajas, física</b><br>
+      Manejá la camioneta por lomas y rampas sin que se caiga la pila de cajas.
+    </td>
+    <td align="center" width="33%">
+      <a href="pocket-planet/"><img src="pocket-planet/public/cover-A-square-800x800.png" alt="Pocket Planet" width="260"></a>
+      <h3><a href="pocket-planet/">Pocket Planet</a></h3>
+      <b>Idle / clicker</b><br>
+      Tocá tu planetita para juntar polvo de estrellas y llenarlo de árboles, bichitos y lunas.
+    </td>
+  </tr>
+</table>
+
+## Estructura de cada juego
+
+Todas las carpetas siguen la misma forma:
 
 - `index.html`: el juego completo, en un solo archivo.
 - `listing.md`: ficha para el portal (título, descripción, tags, categoría, controles y respuestas del formulario).
 - `public/`: portadas y videos de presentación.
-
-| Juego | Tipo |
-|---|---|
-| [Magic Nest](magic-nest/) | Fusionar criaturas |
-| [Wobbly Delivery](wobbly-delivery/) | Camioneta con cajas, física |
-| [Pocket Planet](pocket-planet/) | Idle / clicker |
+- `README.md`: la portada y un resumen del juego, para verlo al entrar a la carpeta.
