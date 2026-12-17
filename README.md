@@ -43,6 +43,14 @@
       Armá tu panadería en 3D caminando sobre los carteles, juntá mascotas y agrandá las líneas de producción.
     </td>
   </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="slippy-paws/"><img src="slippy-paws/public/cover-A-square-800x800.png" alt="Slippy Paws" width="260"></a>
+      <h3><a href="slippy-paws/">Slippy Paws</a></h3>
+      <b>Puzzle / deslizarse sobre hielo</b><br>
+      Guiá al pingüino que patina sin frenar hasta el iglú, juntando pescados en 100 niveles y un puzzle diario.
+    </td>
+  </tr>
 </table>
 
 ## Estructura de cada juego
